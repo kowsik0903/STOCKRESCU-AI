@@ -1,0 +1,6 @@
+product_id,product_name,category,current_stock,monthly_sales,purchase_price,selling_price,expiry_date
+P101,Biscuits,Food,500,100,15,20,2027-02-15
+P102,Rice,Grocery,200,150,50,60,2027-12-15
+P103,Cooking Oil,Grocery,300,50,100,120,2027-06-15
+P104,Soft Drinks,Beverages,400,80,30,40,2027-01-15
+P105,Soap,Personal Care,600,100,25,35,2027-05-15

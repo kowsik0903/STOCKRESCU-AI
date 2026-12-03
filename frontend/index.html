@@ -1,0 +1,353 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STOCKRESCUE | Inventory Recovery</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+<div class="app">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+        <h3 class="brand">📦 STOCK<span>RESCUE</span></h3>
+        <p class="small text-secondary">SMART INVENTORY RECOVERY</p>
+
+        <nav>
+            <a href="#" class="active" onclick="showPage('dashboard',this)">▦ Dashboard</a>
+            <a href="#" onclick="showPage('inventory',this)">▤ Inventory</a>
+            <a href="#" onclick="showPage('analysis',this)">◈ Stock Analysis</a>
+            <a href="#" onclick="showPage('reports',this)">▥ Reports</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <p>STOCKRESCUE AI</p>
+            <small>Inventory Intelligence Platform</small>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <h4 id="pageTitle">Dashboard Overview</h4>
+                <p>Monitor your inventory and recover lost value.</p>
+            </div>
+            <div class="profile">
+                <span>Admin</span>
+                <div class="avatar">A</div>
+            </div>
+        </header>
+
+        <!-- DASHBOARD -->
+        <section id="dashboard" class="page">
+
+            <div class="welcome">
+                <div>
+                    <h3>Welcome to STOCKRESCUE 👋</h3>
+                    <p>Discover excess stock and turn it into business opportunities.</p>
+                </div>
+                <button onclick="showPage('inventory')">View Inventory →</button>
+            </div>
+
+            <!-- STAT CARDS -->
+            <div class="stats-grid">
+
+                <div class="stat-card">
+                    <p>Total Products</p>
+                    <h2 id="totalProducts">5</h2>
+                    <small>Products tracked</small>
+                </div>
+
+                <div class="stat-card">
+                    <p>Total Stock Units</p>
+                    <h2 id="totalStock">2000</h2>
+                    <small>Available units</small>
+                </div>
+
+                <div class="stat-card">
+                    <p>Inventory Value</p>
+                    <h2 id="inventoryValue">₹74,500</h2>
+                    <small>Purchase value</small>
+                </div>
+
+                <div class="stat-card danger">
+                    <p>Excess Products</p>
+                    <h2 id="excessProducts">3</h2>
+                    <small>Need attention</small>
+                </div>
+
+            </div>
+
+            <!-- CHARTS -->
+            <div class="charts-grid">
+
+                <div class="panel">
+                    <h5>Stock Overview</h5>
+                    <canvas id="stockChart"></canvas>
+                </div>
+
+                <div class="panel">
+                    <h5>Inventory Distribution</h5>
+                    <canvas id="distributionChart"></canvas>
+                </div>
+
+            </div>
+
+            <!-- RECENT PRODUCTS -->
+            <div class="panel mt-4">
+                <div class="d-flex justify-content-between mb-3">
+                    <h5>Inventory Overview</h5>
+                    <button class="btn btn-sm btn-primary"
+                        onclick="showPage('inventory')">View All</button>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th>Stock</th>
+                                <th>Monthly Sales</th>
+                                <th>Stock Coverage</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dashboardTable"></tbody>
+                    </table>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- INVENTORY -->
+        <section id="inventory" class="page hidden">
+            <div class="d-flex justify-content-between mb-4 flex-wrap gap-2">
+                <div>
+                    <h4>Inventory Management</h4>
+                    <p>Manage and monitor your products.</p>
+                </div>
+                <button class="btn btn-primary" onclick="addProduct()">
+                    + Add Product
+                </button>
+            </div>
+
+            <input type="text" id="searchProduct"
+                class="form-control mb-3"
+                placeholder="Search products..."
+                oninput="renderInventory()">
+
+            <div class="panel">
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th>Stock</th>
+                                <th>Monthly Sales</th>
+                                <th>Price</th>
+                                <th>Coverage</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventoryTable"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="panel mt-3">
+                <h5>Import Inventory CSV</h5>
+                <input type="file" id="csvFile" class="form-control"
+                    accept=".csv">
+                <button class="btn btn-primary mt-3"
+                    onclick="importCSV()">Upload CSV</button>
+            </div>
+        </section>
+
+        <!-- ANALYSIS -->
+        <section id="analysis" class="page hidden">
+            <h4>Smart Stock Analysis</h4>
+            <p>Identify excess and slow-moving inventory.</p>
+
+            <div class="panel">
+                <h5>Products Requiring Attention</h5>
+                <div id="analysisResults"></div>
+            </div>
+        </section>
+
+        <!-- RECOMMENDATIONS -->
+       
+<!-- RECOMMENDATIONS -->
+<section id="recommendations" class="page hidden">
+
+    <div class="chat-layout">
+
+        <!-- CHAT HISTORY SIDEBAR -->
+        <aside class="chat-history">
+
+            <div class="chat-history-header">
+                <h5>💬 STOCKRESCUE AI</h5>
+
+                <button class="new-chat-btn" onclick="startNewChat()">
+                    + New Chat
+                </button>
+            </div>
+
+            <p class="history-label">YOUR CONVERSATIONS</p>
+
+            <div id="chatHistoryList" class="chat-history-list">
+                <!-- Saved chats appear here -->
+            </div>
+
+            <div class="chat-history-footer">
+                <small>📦 Inventory Intelligence Platform</small>
+            </div>
+
+        </aside>
+
+
+        <!-- MAIN CHAT AREA -->
+        <div class="chat-main">
+
+            <!-- CHAT HEADER -->
+            <div class="chat-header">
+
+    <div>
+        <h5 id="currentChatTitle">New Conversation</h5>
+        <p>Ask anything about your inventory</p>
+    </div>
+
+    <div class="chat-header-actions">
+
+        <span class="ai-status">
+            <span class="status-dot"></span>
+            STOCKRESCUE AI
+        </span>
+
+        <button class="close-chat-btn"
+                onclick="closeStockRescueChat()"
+                title="Close AI Chat">
+            ✕
+        </button>
+
+    </div>
+
+</div>
+
+
+            <!-- CHAT MESSAGES -->
+            <div id="chatMessages" class="chat-messages">
+
+                <div id="chatWelcome" class="chat-welcome">
+                    <div class="welcome-icon">📦</div>
+
+                    <h3>Welcome to STOCKRESCUE AI</h3>
+
+                    <p>
+                        Your intelligent inventory recovery assistant.
+                        Ask questions and discover smarter ways to manage stock.
+                    </p>
+
+                    <div class="suggestion-grid">
+
+                        <button onclick="sendSuggestedQuestion('Show my inventory summary')">
+                            📊 Inventory Summary
+                        </button>
+
+                        <button onclick="sendSuggestedQuestion('Which products have excess stock?')">
+                            📦 Excess Stock
+                        </button>
+
+                        <button onclick="sendSuggestedQuestion('How can I recover excess stock?')">
+                            💡 Recovery Strategies
+                        </button>
+
+                        <button onclick="sendSuggestedQuestion('What is my total inventory value?')">
+                            💰 Inventory Value
+                        </button>
+
+                    </div>
+                </div>
+
+            </div>
+
+
+            <!-- CHAT INPUT -->
+            <div class="chat-input-area">
+
+                <div class="chat-input-box">
+
+                    <textarea
+                        id="aiQuestion"
+                        placeholder="Message STOCKRESCUE AI..."
+                        rows="1"
+                    ></textarea>
+
+                    <button
+                        id="sendMessageBtn"
+                        onclick="getAIRecommendation()"
+                        title="Send message">
+                        ➤
+                    </button>
+
+                </div>
+
+                <p class="chat-disclaimer">
+                    STOCKRESCUE AI can make mistakes. Verify important inventory decisions.
+                </p>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+        <!-- REPORTS -->
+        <section id="reports" class="page hidden">
+            <h4>Inventory Reports</h4>
+            <p>Understand your stock and recovery opportunities.</p>
+
+            <div class="panel">
+                <h5>Inventory Summary</h5>
+                <div id="reportContent"></div>
+                <button class="btn btn-primary mt-3"
+                    onclick="window.print()">Print Report</button>
+            </div>
+        </section>
+
+    </main>
+</div>
+
+<!-- Markdown formatting -->
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+<!-- HTML security -->
+<script src="https://cdn.jsdelivr.net/npm/dompurify/dist/purify.min.js"></script>
+
+<!-- Main JavaScript -->
+<script src="js/script.js"></script>
+
+<!-- FLOATING STOCKRESCUE AI BUTTON -->
+<button id="aiFloatingButton"
+        class="ai-floating-button"
+        onclick="openStockRescueChat()"
+        title="Chat with STOCKRESCUE AI">
+
+    <span class="ai-floating-icon">🤖</span>
+    <span class="ai-floating-text">STOCKRESCUE AI</span>
+
+</button>
+
+</body>
+</html>
