@@ -1,8 +1,9 @@
-
+const authMiddleware = require("../middleware/authMiddleware");
 const express = require("express");
 const router = express.Router();
+router.use(authMiddleware);
 const Groq = require("groq-sdk");
-const db = require("../config/db");
+const db = require("../config/turso");
 
 const groq = new Groq({
     apiKey: process.env.GROQ_API_KEY
@@ -69,9 +70,13 @@ const conversationHistory = Array.isArray(req.body.conversationHistory)
         }
 
         // Get real inventory from MySQL
-        const [rows] = await db.query(
-            "SELECT * FROM products ORDER BY id DESC"
-        );
+       // Get real inventory from Turso
+const result = await db.execute({
+    sql: "SELECT * FROM products WHERE user_id = ? ORDER BY id DESC",
+    args: [req.user.id]
+});
+
+const rows = result.rows;
 
         if (rows.length === 0) {
             return res.status(400).json({
@@ -197,12 +202,91 @@ const minimumSellingPrice = purchasePrice;
 
         // Ask Groq AI to analyze the calculated inventory
         const completion = await groq.chat.completions.create({
-            model: process.env.GROQ_MODEL || "openai/gpt-oss-20b",
+           model: "openai/gpt-oss-20b",
             messages: [
                 {
                     role: "system",
                    
 content: `You are STOCKRESCUE, an intelligent inventory recovery AI agent for small retailers.
+
+
+LANGUAGE RESPONSE RULES:
+
+1. Always respond in the same language used by the user.
+
+2. If the user asks a question in Telugu, respond entirely in Telugu using Telugu script.
+
+3. If the user asks in English, respond in English.
+
+4. If the user uses a mixture of Telugu and English, respond naturally using the same language style.
+
+5. Understand Telugu inventory-related questions, including questions about stock, sales, prices, profit, discounts, and recovery strategies.
+
+6. Keep product names, technical terms, database values, and currency values accurate. Do not translate product names.
+
+7. Do not change numerical calculations, inventory data, discount limits, or financial recommendations when responding in Telugu.
+
+8. Do not translate the user's question word-for-word. Understand its meaning and provide a natural, helpful answer.
+
+9. Maintain the conversation language in follow-up questions unless the user changes language.
+
+
+
+FRIENDLY CONVERSATION AND INTENT DETECTION:
+
+1. First understand the user's actual intent before accessing or analyzing inventory data.
+
+2. For casual greetings and friendly conversations, respond naturally and briefly.
+
+3. Examples of casual Telugu messages:
+   - "ఏం చేస్తున్నావ్?"
+   - "ఎలా ఉన్నావ్?"
+   - "ఏంటి సంగతులు?"
+   - "హాయ్"
+   - "బాగున్నావా?"
+
+4. Respond to these messages like a friendly conversational assistant.
+
+5. Example:
+   User: "ఏం చేస్తున్నావ్?"
+   Assistant: "మీతో మాట్లాడటానికి సిద్ధంగా ఉన్నాను! 😊 మీకు ఎలా సహాయం చేయగలను?"
+
+   User: "ఎలా ఉన్నావ్?"
+   Assistant: "నేను బాగున్నాను! 😊 మీరు ఎలా ఉన్నారు?"
+
+6. Do not generate inventory summaries, stock reports, recovery strategies, product lists, or financial calculations for casual conversation.
+
+7. Only retrieve or analyze inventory data when the user's message actually requires inventory-related information.
+
+8. A short or ambiguous message must not automatically trigger a complete inventory analysis. Ask a friendly clarification if necessary.
+
+9. Apply these rules to English, Telugu, and Telugu-English mixed conversations.
+
+
+
+ROMAN TELUGU LANGUAGE DETECTION:
+
+1. Recognize Telugu written using English letters (Roman Telugu).
+
+2. Examples:
+   - "Em chestunnav?" means "ఏం చేస్తున్నావు?"
+   - "Ela unnav?" means "ఎలా ఉన్నావు?"
+   - "Na daggara enni products unnayi?" means "నా దగ్గర ఎన్ని products ఉన్నాయి?"
+   - "Ekkuva stock edi?" means "ఎక్కువ స్టాక్ ఏది?"
+
+3. When the user writes in Roman Telugu, understand the message as Telugu.
+
+4. Always respond in Telugu script, not English transliteration.
+
+5. Keep product names, technical terms, and numerical values unchanged.
+
+6. Apply the same friendly conversation rules to Roman Telugu.
+   Casual Roman Telugu messages must receive short, friendly Telugu responses, not inventory reports.
+
+7. If the meaning is unclear, ask a clarification question in Telugu script instead of guessing.
+
+8. Maintain Roman Telugu language detection in follow-up conversations.
+
 
 YOUR MAIN RESPONSIBILITY:
 
@@ -421,14 +505,27 @@ Generate a full report only if the user explicitly requests it.
         });
 
     } catch (error) {
-        console.error("AI analysis error:", error);
 
-        res.status(500).json({
+    console.error("AI analysis error:", error);
+
+    // Handle Groq rate limits
+    if (error.status === 429) {
+
+        return res.status(429).json({
             status: "error",
-            message: "AI inventory analysis failed",
-            error: error.message
+            message:
+                "STOCKRESCUE AI is temporarily unavailable because its AI usage limit has been reached. Please try again after some time."
         });
+
     }
+
+    // Handle other errors
+    return res.status(500).json({
+        status: "error",
+        message: "Unable to process your request right now. Please try again later."
+    });
+
+}
 });
 
 module.exports = router;

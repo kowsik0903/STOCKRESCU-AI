@@ -13,7 +13,107 @@
 
 <body>
 
-<div class="app">
+
+<!-- AUTHENTICATION SCREEN -->
+<div id="authContainer" class="container mt-5" style="max-width: 450px;">
+
+    <div class="card shadow p-4">
+
+        <h2 class="text-center mb-2">📦 STOCKRESCUE</h2>
+        <p class="text-center text-muted">
+            Smart Inventory Recovery Platform
+        </p>
+
+        <!-- LOGIN FORM -->
+        <div id="loginForm">
+
+            <h4 class="mb-3">Retailer Login</h4>
+
+            <input
+                type="email"
+                id="loginEmail"
+                class="form-control mb-3"
+                placeholder="Enter your email"
+                required
+            >
+
+            <input
+                type="password"
+                id="loginPassword"
+                class="form-control mb-3"
+                placeholder="Enter your password"
+                required
+            >
+
+            <button
+                type="button"
+                class="btn btn-primary w-100"
+                onclick="loginUser()">
+                Login
+            </button>
+
+            <p class="text-center mt-3">
+                Don't have an account?
+                <a href="#" onclick="showRegisterForm(); return false;">
+                    Register
+                </a>
+            </p>
+
+        </div>
+
+        <!-- REGISTER FORM -->
+        <div id="registerForm" style="display: none;">
+
+            <h4 class="mb-3">Create Retailer Account</h4>
+
+            <input
+                type="text"
+                id="registerName"
+                class="form-control mb-3"
+                placeholder="Your name"
+                required
+            >
+
+            <input
+                type="email"
+                id="registerEmail"
+                class="form-control mb-3"
+                placeholder="Your email"
+                required
+            >
+
+            <input
+                type="password"
+                id="registerPassword"
+                class="form-control mb-3"
+                placeholder="Create password (minimum 8 characters)"
+                required
+            >
+
+            <button
+                type="button"
+                class="btn btn-success w-100"
+                onclick="registerUser()">
+                Create Account
+            </button>
+
+            <p class="text-center mt-3">
+                Already have an account?
+                <a href="#" onclick="showLoginForm(); return false;">
+                    Login
+                </a>
+            </p>
+
+        </div>
+
+        <p id="authMessage" class="text-center mt-3"></p>
+
+    </div>
+
+</div>
+
+
+<div class="app" id="mainApp" style="display: none;">
 
     <!-- SIDEBAR -->
     <aside class="sidebar">
@@ -42,9 +142,15 @@
                 <p>Monitor your inventory and recover lost value.</p>
             </div>
             <div class="profile">
-                <span>Admin</span>
-                <div class="avatar">A</div>
-            </div>
+    <span id="loggedInName">Retailer</span>
+    <div class="avatar" id="userAvatar">R</div>
+
+    <button
+        class="btn btn-sm btn-outline-danger ms-2"
+        onclick="logoutUser()">
+        Logout
+    </button>
+</div>
         </header>
 
         <!-- DASHBOARD -->
@@ -285,20 +391,76 @@
 
                 <div class="chat-input-box">
 
-                    <textarea
-                        id="aiQuestion"
-                        placeholder="Message STOCKRESCUE AI..."
-                        rows="1"
-                    ></textarea>
+    <textarea
+        id="aiQuestion"
+        placeholder="Message STOCKRESCUE AI..."
+        rows="1"
+    ></textarea>
 
-                    <button
-                        id="sendMessageBtn"
-                        onclick="getAIRecommendation()"
-                        title="Send message">
-                        ➤
-                    </button>
+    <!-- Voice Input Button -->
+    
 
-                </div>
+<!-- Minimal Microphone Button -->
+<button
+    id="micButton"
+    type="button"
+    onclick="toggleVoiceRecognition()"
+    title="Speak to STOCKRESCUE AI"
+    aria-label="Microphone">
+
+    <svg width="23" height="23" viewBox="0 0 24 24"
+         fill="none" stroke="currentColor"
+         stroke-width="1.8" stroke-linecap="round"
+         stroke-linejoin="round">
+        <rect x="9" y="3" width="6" height="12" rx="3"/>
+        <path d="M5 11a7 7 0 0 0 14 0"/>
+        <path d="M12 18v3"/>
+        <path d="M9 21h6"/>
+    </svg>
+</button>
+
+<!-- Minimal Send Button -->
+<button
+    id="sendMessageBtn"
+    type="button"
+    onclick="getAIRecommendation()"
+    title="Send message"
+    aria-label="Send">
+
+    <svg width="23" height="23" viewBox="0 0 24 24"
+         fill="none" stroke="currentColor"
+         stroke-width="1.8" stroke-linecap="round"
+         stroke-linejoin="round">
+        <path d="M12 19V5"/>
+        <path d="m5 12 7-7 7 7"/>
+    </svg>
+</button>
+
+
+
+</div>
+
+<!-- Voice Assistant Status -->
+<div class="d-flex align-items-center gap-2 mt-2 flex-wrap">
+
+    <select id="voiceLanguage" class="form-select form-select-sm"
+            style="width:130px;">
+        <option value="te-IN" selected>తెలుగు</option>
+        <option value="en-IN">English</option>
+    </select>
+
+    <span id="voiceStatus" class="chat-disclaimer mb-0">
+        Click the microphone to speak.
+    </span>
+
+    <button id="stopSpeakingBtn"
+            type="button"
+            class="btn btn-sm btn-outline-secondary"
+            onclick="stopAISpeaking()">
+        Stop Speaking
+    </button>
+
+</div>
 
                 <p class="chat-disclaimer">
                     STOCKRESCUE AI can make mistakes. Verify important inventory decisions.

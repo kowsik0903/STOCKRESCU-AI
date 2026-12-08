@@ -3,11 +3,12 @@
 // STOCKRESCUE - FRONTEND + MYSQL API
 // ========================================
 
-const API_URL = "http://localhost:5000/api/products";
+const API_URL = "http://127.0.0.1:5000/api/products";
+const CHAT_API_URL = "http://127.0.0.1:5000/api/chats";
 
 // Products will be loaded from MySQL
 let products = [];
-
+let voiceReplyEnabled = false;
 // Convert database records into frontend format
 function formatProduct(p) {
     return {
@@ -25,7 +26,10 @@ function formatProduct(p) {
 // Fetch products from MySQL
 async function loadProducts() {
     try {
-        const response = await fetch(API_URL);
+       const response = await fetch(API_URL, {
+    method: "GET",
+    credentials: "include"
+});
         const data = await response.json();
 
         if (!response.ok || data.status !== "success") {
@@ -181,6 +185,7 @@ async function addProduct() {
     try {
         const response = await fetch(API_URL, {
             method: "POST",
+            credentials: "include",
             headers: {
                 "Content-Type": "application/json"
             },
@@ -373,12 +378,13 @@ async function importCSV() {
             const results = await Promise.all(
                 imported.map(product =>
                     fetch(API_URL, {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json"
-                        },
-                        body: JSON.stringify(product)
-                    })
+    method: "POST",
+    credentials: "include",
+    headers: {
+        "Content-Type": "application/json"
+    },
+    body: JSON.stringify(product)
+})
                 )
             );
 
@@ -506,24 +512,174 @@ function updateCharts() {
 /* =====================================
    STOCKRESCUE AI CHAT SYSTEM
 ===================================== */
-
-const CHAT_STORAGE_KEY = "stockrescue_chat_history";
+let CHAT_STORAGE_KEY = "stockrescue_chat_history";
 
 let chatSessions = JSON.parse(
     localStorage.getItem(CHAT_STORAGE_KEY) || "[]"
 );
 
 let currentChatId = null;
+
+
+// ========================================
+// RETAILER-SPECIFIC CHAT HISTORY
+// ========================================
+
+
+async function loadUserChatHistory(userId) {
+
+    const legacyKey = "stockrescue_chat_history";
+    const userKey = `stockrescue_chat_history_${userId}`;
+
+    // Select this retailer's local storage key
+    CHAT_STORAGE_KEY = userKey;
+
+    // Load old conversations from localStorage
+    let localChats = JSON.parse(
+        localStorage.getItem(userKey) || "[]"
+    );
+
+    // Migrate old shared history only to Retailer 1
+    if (
+        Number(userId) === 1 &&
+        localStorage.getItem(userKey) === null
+    ) {
+        const legacyChats = localStorage.getItem(legacyKey);
+
+        if (legacyChats !== null) {
+            localChats = JSON.parse(legacyChats);
+            localStorage.setItem(userKey, legacyChats);
+        }
+    }
+
+    try {
+        const response = await fetch(CHAT_API_URL, {
+            method: "GET",
+            credentials: "include"
+        });
+
+        if (!response.ok) {
+            throw new Error("Unable to load chats from MySQL");
+        }
+
+        const data = await response.json();
+
+        if (data.status !== "success") {
+            throw new Error("Chat loading failed");
+        }
+
+        // Convert MySQL records into frontend chat format
+        const mysqlChats = data.chats.map(chat => ({
+            id: chat.client_chat_id,
+            title: chat.title,
+            createdAt: chat.created_at,
+            messages: chat.messages.map(message => ({
+                sender: message.sender,
+                content: message.content,
+                time: message.created_at
+            }))
+        }));
+
+        // Merge local chats not yet present in MySQL
+        const mysqlIds = new Set(
+            mysqlChats.map(chat => chat.id)
+        );
+
+        const unsavedLocalChats = localChats.filter(
+            chat => !mysqlIds.has(chat.id)
+        );
+
+        chatSessions = [...mysqlChats, ...unsavedLocalChats];
+
+        currentChatId = null;
+
+        renderChatHistory();
+        renderChatMessages();
+
+        // Save local-only conversations to MySQL
+        for (const chat of unsavedLocalChats) {
+            await fetch(
+                `${CHAT_API_URL}/${encodeURIComponent(chat.id)}`,
+                {
+                    method: "PUT",
+                    credentials: "include",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        title: chat.title,
+                        messages: chat.messages
+                    })
+                }
+            );
+        }
+
+        // Keep local backup until migration is verified
+        localStorage.setItem(
+            CHAT_STORAGE_KEY,
+            JSON.stringify(chatSessions)
+        );
+
+    } catch (error) {
+        console.error("Chat history loading error:", error);
+
+        // Keep existing conversations available if MySQL fails
+        chatSessions = localChats;
+
+        currentChatId = null;
+
+        renderChatHistory();
+        renderChatMessages();
+    }
+}
+
+
 let isSendingMessage = false;
 
 
 // SAVE CHAT HISTORY
-function saveChatHistory() {
+
+async function saveChatHistory() {
+
+    // Keep a local backup
     localStorage.setItem(
         CHAT_STORAGE_KEY,
         JSON.stringify(chatSessions)
     );
+
+    const chat = chatSessions.find(
+        item => item.id === currentChatId
+    );
+
+    if (!chat) return;
+
+    try {
+        const response = await fetch(
+            `${CHAT_API_URL}/${encodeURIComponent(chat.id)}`,
+            {
+                method: "PUT",
+                credentials: "include",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    title: chat.title,
+                    messages: chat.messages
+                })
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error("Failed to save chat to MySQL");
+        }
+
+        console.log("Chat saved to MySQL:", chat.id);
+
+    } catch (error) {
+        console.error("Chat save error:", error);
+    }
 }
+
 
 
 // GET CURRENT CHAT
@@ -631,20 +787,47 @@ function openChat(chatId) {
 
 
 // DELETE CHAT
-function deleteChat(chatId) {
 
-    chatSessions = chatSessions.filter(
-        chat => chat.id !== chatId
-    );
+async function deleteChat(chatId) {
 
-    saveChatHistory();
+    try {
+        const response = await fetch(
+            `${CHAT_API_URL}/${encodeURIComponent(chatId)}`,
+            {
+                method: "DELETE",
+                credentials: "include"
+            }
+        );
 
-    if (currentChatId === chatId) {
-        startNewChat();
-    } else {
-        renderChatHistory();
+        if (!response.ok && response.status !== 404) {
+            throw new Error("Failed to delete chat from MySQL");
+        }
+
+        // Remove from frontend after successful deletion
+        chatSessions = chatSessions.filter(
+            chat => chat.id !== chatId
+        );
+
+        // Update local backup
+        localStorage.setItem(
+            CHAT_STORAGE_KEY,
+            JSON.stringify(chatSessions)
+        );
+
+        if (currentChatId === chatId) {
+            startNewChat();
+        } else {
+            renderChatHistory();
+        }
+
+        console.log("Chat deleted:", chatId);
+
+    } catch (error) {
+        console.error("Chat deletion error:", error);
+        alert("Unable to delete chat. Please try again.");
     }
 }
+
 
 
 // ADD MESSAGE TO CURRENT CHAT
@@ -768,18 +951,20 @@ function sendSuggestedQuestion(question) {
 
 
 // SEND MESSAGE
+
 async function getAIRecommendation() {
 
     if (isSendingMessage) return;
 
     const inputBox = document.getElementById("aiQuestion");
-
     const question = inputBox.value.trim();
 
-    const sendButton =
-        document.getElementById("sendMessageBtn");
+    const sendButton = document.getElementById("sendMessageBtn");
 
     if (!question) return;
+
+    // Remember whether this question came from voice input
+    const shouldSpeakResponse = voiceReplyEnabled;
 
     isSendingMessage = true;
     sendButton.disabled = true;
@@ -794,12 +979,11 @@ async function getAIRecommendation() {
             createChat(question);
         }
 
-        // Display user message on right
+        // Display user message
         addChatMessage(question, "user");
 
         // Show loading message
-        const chatMessages =
-            document.getElementById("chatMessages");
+        const chatMessages = document.getElementById("chatMessages");
 
         const loading = document.createElement("div");
 
@@ -813,35 +997,34 @@ async function getAIRecommendation() {
         `;
 
         chatMessages.appendChild(loading);
-
         chatMessages.scrollTop = chatMessages.scrollHeight;
 
-        // Call backend
-       // Get previous messages from the current conversation
-const chat = getCurrentChat();
+        // Get previous conversation messages
+        const chat = getCurrentChat();
 
-const conversationHistory = chat
-    ? chat.messages
-        .slice(0, -1)
-        .slice(-10)
-        .map(message => ({
-            role: message.sender === "assistant"
-                ? "assistant"
-                : "user",
-            content: message.content
-        }))
-    : [];
+        const conversationHistory = chat
+            ? chat.messages
+                .slice(0, -1)
+                .slice(-10)
+                .map(message => ({
+                    role: message.sender === "assistant"
+                        ? "assistant"
+                        : "user",
+                    content: message.content
+                }))
+            : [];
 
-// Call backend with conversation history
-const response = await fetch(
-    "http://localhost:5000/api/ai/analyze",
+        // Call existing backend
+        const requestStartTime = performance.now();
+
+       const response = await fetch(
+    "http://127.0.0.1:5000/api/ai/analyze",
     {
         method: "POST",
-
+        credentials: "include",
         headers: {
             "Content-Type": "application/json"
         },
-
         body: JSON.stringify({
             question: question,
             conversationHistory: conversationHistory
@@ -851,21 +1034,32 @@ const response = await fetch(
 
         const data = await response.json();
 
+        const responseTime =
+            ((performance.now() - requestStartTime) / 1000).toFixed(2);
+
+        console.log(
+            "STOCKRESCUE total response time:",
+            responseTime,
+            "seconds"
+        );
+
         if (!response.ok || data.status !== "success") {
-            throw new Error(
-                data.message || "AI response failed."
-            );
+            throw new Error(data.message || "AI response failed.");
         }
 
         // Remove loading message
         loading.remove();
 
-        // Display only AI answer.
-        // Never automatically display inventory analysis.
+        // Display AI answer
         const aiAnswer =
             data.recommendation || "No response generated.";
 
         addChatMessage(aiAnswer, "assistant");
+
+        // Speak the answer only for voice questions
+        if (shouldSpeakResponse) {
+            speakAIResponse(aiAnswer);
+        }
 
         // Refresh chat history
         renderChatHistory();
@@ -874,8 +1068,7 @@ const response = await fetch(
 
         console.error("STOCKRESCUE AI Error:", error);
 
-        const loading =
-            document.getElementById("aiLoading");
+        const loading = document.getElementById("aiLoading");
 
         if (loading) loading.remove();
 
@@ -887,8 +1080,9 @@ const response = await fetch(
     } finally {
 
         isSendingMessage = false;
-        sendButton.disabled = false;
+        voiceReplyEnabled = false;
 
+        sendButton.disabled = false;
         inputBox.focus();
 
     }
@@ -986,6 +1180,416 @@ function closeStockRescueChat() {
 }
 
 
+// ======================================
+// STOCKRESCUE VOICE ASSISTANT
+// ======================================
 
-// Start application by loading database records
-document.addEventListener("DOMContentLoaded", loadProducts);
+let speechRecognition = null;
+let isListening = false;
+
+
+// Start or stop microphone recognition
+
+function toggleVoiceRecognition() {
+
+    const micButton = document.getElementById("micButton");
+    const voiceStatus = document.getElementById("voiceStatus");
+
+    // If already listening, stop completely
+    if (isListening && speechRecognition) {
+
+        isListening = false;
+
+        speechRecognition.stop();
+
+        micButton.innerHTML = "🎤";
+        micButton.title = "Start listening";
+
+        voiceStatus.textContent =
+            "Voice input stopped. Your text is preserved.";
+
+        return;
+    }
+
+    const SpeechRecognition =
+        window.SpeechRecognition ||
+        window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+        alert("Please use Google Chrome for voice recognition.");
+        return;
+    }
+
+    const language =
+        document.getElementById("voiceLanguage").value;
+
+    speechRecognition = new SpeechRecognition();
+
+    speechRecognition.lang = language;
+    speechRecognition.continuous = true;
+    speechRecognition.interimResults = true;
+
+    isListening = true;
+
+    micButton.innerHTML = "⏹";
+    micButton.title = "Stop listening";
+
+    voiceStatus.textContent = "🎙️ Listening...";
+
+    speechRecognition.onresult = function (event) {
+
+        const inputBox = document.getElementById("aiQuestion");
+
+        let finalTranscript = "";
+
+        for (
+            let i = event.resultIndex;
+            i < event.results.length;
+            i++
+        ) {
+
+            if (event.results[i].isFinal) {
+                finalTranscript +=
+                    event.results[i][0].transcript;
+            }
+
+        }
+
+        if (finalTranscript.trim()) {
+
+            const previousText = inputBox.value.trim();
+
+            inputBox.value = previousText
+                ? previousText + " " + finalTranscript.trim()
+                : finalTranscript.trim();
+
+            voiceReplyEnabled = true;
+        }
+
+    };
+
+    speechRecognition.onerror = function (event) {
+
+        console.error("Microphone error:", event.error);
+
+        if (event.error === "not-allowed") {
+
+            isListening = false;
+
+            voiceStatus.textContent =
+                "Please allow microphone permission.";
+
+        }
+
+    };
+
+    speechRecognition.onend = function () {
+
+        // Do not restart after the user clicks Stop
+        if (isListening) {
+
+            try {
+                speechRecognition.start();
+                return;
+            } catch (error) {
+                console.log("Recognition restart failed:", error);
+            }
+
+        }
+
+        isListening = false;
+
+        micButton.innerHTML = "🎤";
+        micButton.title = "Start listening";
+
+        voiceStatus.textContent =
+            "Listening stopped. Your text is preserved.";
+
+    };
+
+    try {
+
+        speechRecognition.start();
+
+    } catch (error) {
+
+        isListening = false;
+
+        micButton.innerHTML = "🎤";
+
+        voiceStatus.textContent =
+            "Unable to start microphone.";
+
+        console.error(error);
+
+    }
+
+}
+
+
+
+// Speak the AI response
+function speakAIResponse(message) {
+
+    if (!("speechSynthesis" in window)) {
+        console.warn("Speech synthesis is not supported.");
+        return;
+    }
+
+    // Stop any previous speech
+    window.speechSynthesis.cancel();
+
+    // Remove basic Markdown formatting before speaking
+    const plainText = message
+        .replace(/```[\s\S]*?```/g, " ")
+        .replace(/`([^`]+)`/g, "$1")
+        .replace(/[#*_~]/g, "")
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
+
+    const utterance =
+        new SpeechSynthesisUtterance(plainText);
+
+    // Detect Telugu or English response
+    const containsTelugu =
+        /[\u0C00-\u0C7F]/.test(plainText);
+
+    utterance.lang = containsTelugu
+        ? "te-IN"
+        : "en-IN";
+
+    // Select a matching available voice if possible
+    const voices =
+        window.speechSynthesis.getVoices();
+
+    const preferredVoice = voices.find(voice =>
+        voice.lang.toLowerCase().startsWith(
+            containsTelugu ? "te" : "en"
+        )
+    );
+
+    if (preferredVoice) {
+        utterance.voice = preferredVoice;
+    }
+
+    utterance.rate = 0.9;
+    utterance.pitch = 1;
+
+    utterance.onstart = function () {
+
+        document.getElementById("voiceStatus")
+            .textContent = "🔊 STOCKRESCUE AI is speaking...";
+
+    };
+
+    utterance.onend = function () {
+
+        document.getElementById("voiceStatus")
+            .textContent = "Click the microphone to speak.";
+
+    };
+
+    utterance.onerror = function (event) {
+
+        console.error("Speech output error:", event.error);
+
+        document.getElementById("voiceStatus")
+            .textContent = "Unable to play the spoken response.";
+
+    };
+
+    window.speechSynthesis.speak(utterance);
+
+}
+
+
+// Stop AI speaking
+function stopAISpeaking() {
+
+    if ("speechSynthesis" in window) {
+
+        window.speechSynthesis.cancel();
+
+        document.getElementById("voiceStatus")
+            .textContent = "Speech stopped.";
+
+    }
+
+}
+
+
+
+
+// ========================================
+// STOCKRESCUE AUTHENTICATION SYSTEM
+// ========================================
+
+const AUTH_URL = "http://127.0.0.1:5000/api/auth";
+
+// Switch between Login and Register
+function showRegisterForm() {
+    document.getElementById("loginForm").style.display = "none";
+    document.getElementById("registerForm").style.display = "block";
+    document.getElementById("authMessage").textContent = "";
+}
+
+function showLoginForm() {
+    document.getElementById("registerForm").style.display = "none";
+    document.getElementById("loginForm").style.display = "block";
+    document.getElementById("authMessage").textContent = "";
+}
+
+// Display authentication messages
+function displayAuthMessage(message, isError = true) {
+    const messageElement = document.getElementById("authMessage");
+
+    messageElement.textContent = message;
+    messageElement.style.color = isError ? "red" : "green";
+}
+
+// Show dashboard after successful authentication
+async function showAuthenticatedApp(user) {
+    document.getElementById("authContainer").style.display = "none";
+    document.getElementById("mainApp").style.display = "flex";
+
+    document.getElementById("loggedInName").textContent = user.name;
+    document.getElementById("userAvatar").textContent =
+        user.name.charAt(0).toUpperCase();
+    // Load chat history for the logged-in retailer
+loadUserChatHistory(user.id);
+console.log("Logged-in User ID:", user.id);
+console.log("Current Chat Storage:", CHAT_STORAGE_KEY);
+console.log("Chat Sessions:", chatSessions);
+
+    // Load products belonging to this retailer
+    await loadProducts();
+}
+
+// REGISTER
+async function registerUser() {
+    const name = document.getElementById("registerName").value.trim();
+    const email = document.getElementById("registerEmail").value.trim();
+    const password = document.getElementById("registerPassword").value;
+
+    if (!name || !email || !password) {
+        displayAuthMessage("Please fill in all fields.");
+        return;
+    }
+
+    if (password.length < 8) {
+        displayAuthMessage("Password must contain at least 8 characters.");
+        return;
+    }
+
+    try {
+        const response = await fetch(`${AUTH_URL}/register`, {
+            method: "POST",
+            credentials: "include",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ name, email, password })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.message || "Registration failed.");
+        }
+
+        displayAuthMessage("Account created successfully!", false);
+
+        await showAuthenticatedApp(data.user);
+
+    } catch (error) {
+        console.error("Registration error:", error);
+        displayAuthMessage(error.message);
+    }
+}
+
+// LOGIN
+async function loginUser() {
+    const email = document.getElementById("loginEmail").value.trim();
+    const password = document.getElementById("loginPassword").value;
+
+    if (!email || !password) {
+        displayAuthMessage("Please enter email and password.");
+        return;
+    }
+
+    try {
+        const response = await fetch(`${AUTH_URL}/login`, {
+            method: "POST",
+            credentials: "include",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ email, password })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.message || "Login failed.");
+        }
+
+        await showAuthenticatedApp(data.user);
+
+    } catch (error) {
+        console.error("Login error:", error);
+        displayAuthMessage(error.message);
+    }
+}
+
+// CHECK EXISTING LOGIN SESSION
+async function checkAuth() {
+    try {
+        const response = await fetch(`${AUTH_URL}/me`, {
+            method: "GET",
+            credentials: "include"
+        });
+
+        if (!response.ok) {
+            throw new Error("Not logged in");
+        }
+
+        const data = await response.json();
+
+        await showAuthenticatedApp(data.user);
+
+    } catch (error) {
+        document.getElementById("authContainer").style.display = "block";
+        document.getElementById("mainApp").style.display = "none";
+
+        console.log("Please log in to access STOCKRESCUE.");
+    }
+}
+
+// LOGOUT
+async function logoutUser() {
+    try {
+        await fetch(`${AUTH_URL}/logout`, {
+            method: "POST",
+            credentials: "include"
+        });
+
+        products = [];
+
+        document.getElementById("mainApp").style.display = "none";
+        document.getElementById("authContainer").style.display = "block";
+
+        document.getElementById("loginEmail").value = "";
+        document.getElementById("loginPassword").value = "";
+
+        showLoginForm();
+
+        displayAuthMessage("You have logged out successfully.", false);
+
+    } catch (error) {
+        console.error("Logout error:", error);
+        alert("Unable to log out. Please try again.");
+    }
+}
+
+// START APPLICATION
+document.addEventListener("DOMContentLoaded", checkAuth);
+

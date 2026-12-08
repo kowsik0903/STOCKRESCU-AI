@@ -1,22 +1,31 @@
 
 const express = require("express");
 const router = express.Router();
-const db = require("../config/db");
+const db = require("../config/turso");
+const authMiddleware = require("../middleware/authMiddleware");
 
-// GET: Fetch all products
+// Protect all product routes
+router.use(authMiddleware);
+
+// GET: Fetch only logged-in retailer's products
 router.get("/", async (req, res) => {
     try {
-        const [products] = await db.query(
-            "SELECT * FROM products ORDER BY id DESC"
-        );
+        const result = await db.execute({
+            sql: "SELECT * FROM products WHERE user_id = ? ORDER BY id DESC",
+            args: [req.user.id]
+        });
+
+        const products = result.rows;
 
         res.json({
             status: "success",
             count: products.length,
             products
         });
+
     } catch (error) {
         console.error("Fetch products error:", error.message);
+
         res.status(500).json({
             status: "error",
             message: "Unable to fetch products"
@@ -24,7 +33,7 @@ router.get("/", async (req, res) => {
     }
 });
 
-// POST: Add a new product
+// POST: Add product for logged-in retailer
 router.post("/", async (req, res) => {
     try {
         const {
@@ -44,30 +53,32 @@ router.post("/", async (req, res) => {
             });
         }
 
-        const [result] = await db.query(
-            `INSERT INTO products
-            (product_name, category, stock, monthly_sales,
-             purchase_price, selling_price, expiry_date)
-            VALUES (?, ?, ?, ?, ?, ?, ?)`,
-            [
+        const result = await db.execute({
+            sql: `INSERT INTO products
+                (user_id, product_name, category, stock, monthly_sales,
+                 purchase_price, selling_price, expiry_date)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+            args: [
+                req.user.id,
                 product_name,
                 category || null,
                 stock,
                 monthly_sales,
-                purchase_price || 0,
-                selling_price || 0,
+                purchase_price ?? 0,
+                selling_price ?? 0,
                 expiry_date || null
             ]
-        );
+        });
 
         res.status(201).json({
             status: "success",
             message: "Product added successfully",
-            productId: result.insertId
+            productId: Number(result.lastInsertRowid)
         });
 
     } catch (error) {
         console.error("Add product error:", error.message);
+
         res.status(500).json({
             status: "error",
             message: "Unable to add product"

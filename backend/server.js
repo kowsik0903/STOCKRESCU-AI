@@ -1,17 +1,29 @@
-const productRoutes = require("./routes/productRoutes");
-const aiRoutes = require("./routes/aiRoutes");
+
 const express = require("express");
 const cors = require("cors");
+const cookieParser = require("cookie-parser");
 require("dotenv").config();
 
 const app = express();
 const db = require("./config/db");
 
-app.use(cors());
+const productRoutes = require("./routes/productRoutes");
+const aiRoutes = require("./routes/aiRoutes");
+const authRoutes = require("./routes/authRoutes");
+const chatRoutes = require("./routes/chatRoutes");
+
+app.use(cors({
+    origin: "http://127.0.0.1:5500",
+    credentials: true
+}));
+
 app.use(express.json());
+app.use(cookieParser());
 
 app.use("/api/products", productRoutes);
 app.use("/api/ai", aiRoutes);
+app.use("/api/auth", authRoutes);
+app.use("/api/chats", chatRoutes);
 
 // Server test
 app.get("/", (req, res) => {
