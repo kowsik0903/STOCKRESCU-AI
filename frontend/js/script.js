@@ -3,8 +3,13 @@
 // STOCKRESCUE - FRONTEND + MYSQL API
 // ========================================
 
-const API_URL = "http://127.0.0.1:5000/api/products";
-const CHAT_API_URL = "http://127.0.0.1:5000/api/chats";
+
+const API_BASE_URL = "https://stockrescu.onrender.com";
+
+const API_URL = `${API_BASE_URL}/api/products`;
+const CHAT_API_URL = `${API_BASE_URL}/api/chats`;
+const AUTH_URL = `${API_BASE_URL}/api/auth`;
+
 
 // Products will be loaded from MySQL
 let products = [];
@@ -1018,7 +1023,7 @@ async function getAIRecommendation() {
         const requestStartTime = performance.now();
 
        const response = await fetch(
-    "http://127.0.0.1:5000/api/ai/analyze",
+    `${API_BASE_URL}/api/ai/analyze`,
     {
         method: "POST",
         credentials: "include",
@@ -1422,8 +1427,6 @@ function stopAISpeaking() {
 // ========================================
 // STOCKRESCUE AUTHENTICATION SYSTEM
 // ========================================
-
-const AUTH_URL = "http://127.0.0.1:5000/api/auth";
 
 // Switch between Login and Register
 function showRegisterForm() {
