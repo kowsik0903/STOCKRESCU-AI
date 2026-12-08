@@ -5,15 +5,20 @@ const cookieParser = require("cookie-parser");
 require("dotenv").config();
 
 const app = express();
-const db = require("./config/db");
+const db = require("./config/turso");
 
 const productRoutes = require("./routes/productRoutes");
 const aiRoutes = require("./routes/aiRoutes");
 const authRoutes = require("./routes/authRoutes");
 const chatRoutes = require("./routes/chatRoutes");
 
+const allowedOrigins = [
+    "http://127.0.0.1:5500",
+    process.env.FRONTEND_URL
+].filter(Boolean);
+
 app.use(cors({
-    origin: "http://127.0.0.1:5500",
+    origin: allowedOrigins,
     credentials: true
 }));
 
@@ -34,22 +39,22 @@ app.get("/", (req, res) => {
 });
 
 // MySQL connection test
+// Turso connection test
 app.get("/api/db-test", async (req, res) => {
     try {
-        const [rows] = await db.query("SELECT 1 AS result");
+        const result = await db.execute("SELECT 1 AS result");
 
         res.json({
             status: "success",
-            message: "MySQL connected successfully!",
-            database: process.env.DB_NAME,
-            result: rows[0].result
+            message: "Turso connected successfully!",
+            result: result.rows[0].result
         });
     } catch (error) {
         console.error("Database error:", error.message);
 
         res.status(500).json({
             status: "error",
-            message: "MySQL connection failed"
+            message: "Turso connection failed"
         });
     }
 });
