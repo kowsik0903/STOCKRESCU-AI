@@ -911,3 +911,517 @@ body { background: #f7f9fb; color: #142235; }
     }
 
 }
+
+/* =========================================
+   STOCKRESCUE MOBILE NAVIGATION
+========================================= */
+
+.mobile-menu-toggle {
+    display: none;
+    border: none;
+    background: transparent;
+    color: #ffffff;
+    font-size: 26px;
+    cursor: pointer;
+}
+
+/* TABLET */
+@media (min-width: 701px) and (max-width: 1024px) {
+
+    .sidebar {
+        width: 210px;
+    }
+
+    .main-content {
+        width: calc(100% - 210px);
+        margin-left: 210px;
+        padding: 25px 22px;
+    }
+
+    .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .charts-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* MOBILE */
+@media (max-width: 700px) {
+
+    .sidebar {
+        position: fixed;
+        inset: 0 0 auto 0;
+        width: 100%;
+        height: auto;
+        min-height: 0;
+        padding: 16px;
+        z-index: 1000;
+        border-bottom: 1px solid #e3e9ef;
+    }
+
+    .mobile-menu-toggle {
+        display: block;
+        position: absolute;
+        right: 18px;
+        top: 17px;
+    }
+
+    .sidebar nav {
+        display: none;
+        flex-direction: column;
+        margin-top: 18px;
+        gap: 6px;
+    }
+
+    .sidebar.mobile-open nav {
+        display: flex;
+    }
+
+    .sidebar nav a {
+        width: 100%;
+        padding: 12px;
+        font-size: 14px;
+    }
+
+    .sidebar-bottom {
+        display: none;
+    }
+
+    .main-content {
+        width: 100%;
+        margin-left: 0;
+        padding: 120px 15px 30px;
+    }
+
+    .topbar {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .charts-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .welcome {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 22px;
+    }
+
+    .panel {
+        padding: 15px;
+    }
+}
+
+/* SMALL MOBILE */
+@media (max-width: 380px) {
+
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .main-content {
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+
+    .topbar h4 {
+        font-size: 18px;
+    }
+}
+
+
+/* =====================================
+   STOCKRESCUE AI - MOBILE RESPONSIVE
+===================================== */
+
+@media (max-width: 1024px) {
+    .chat-history {
+        width: 210px;
+        min-width: 210px;
+    }
+}
+
+@media (max-width: 600px) {
+
+    /* Stack chat history above the conversation */
+    .chat-layout {
+        display: flex;
+        flex-direction: column;
+        height: calc(100dvh - 145px);
+        min-height: 0;
+        border-radius: 10px;
+    }
+
+    .chat-history {
+        width: 100%;
+        min-width: 0;
+        height: 145px;
+        min-height: 145px;
+        padding: 10px 12px;
+        flex-shrink: 0;
+    }
+
+    .chat-history-header h5 {
+        font-size: 14px;
+        margin-bottom: 8px;
+    }
+
+    .new-chat-btn {
+        padding: 7px 10px;
+        margin-bottom: 8px;
+        font-size: 12px;
+    }
+
+    .history-label {
+        margin-bottom: 5px;
+    }
+
+    .chat-history-list {
+        min-height: 0;
+        overflow-y: auto;
+    }
+
+    .chat-history-footer {
+        display: none;
+    }
+
+    .chat-main {
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+    }
+
+    .chat-header {
+        padding: 12px;
+    }
+
+    .chat-header h5 {
+        font-size: 14px;
+    }
+
+    .chat-header p {
+        font-size: 11px;
+    }
+
+    .chat-messages {
+        flex: 1;
+        min-height: 0;
+        padding: 12px;
+    }
+
+    .chat-input-area {
+        padding: 10px;
+    }
+
+    .chat-input-box textarea {
+        min-width: 0;
+    }
+
+    .suggestion-grid {
+        grid-template-columns: 1fr;
+    }
+
+    #recommendations.chat-fullscreen .chat-layout {
+        height: 100%;
+    }
+
+    #recommendations.chat-fullscreen .chat-history {
+        width: 100%;
+        min-width: 0;
+        height: 145px;
+    }
+
+    .ai-floating-button {
+        right: 12px;
+        bottom: 12px;
+    }
+}
+
+
+/* =====================================
+   CHATGPT STYLE MOBILE HISTORY DRAWER
+===================================== */
+
+.history-menu-btn {
+    display: none;
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    border: 1px solid #e3e9ef;
+    border-radius: 9px;
+    background: #ffffff;
+    color: #102a43;
+    font-size: 21px;
+    cursor: pointer;
+}
+
+.chat-title-area {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.chat-history-backdrop {
+    display: none;
+}
+
+@media (max-width: 600px) {
+
+    .history-menu-btn {
+        display: grid;
+        place-items: center;
+    }
+
+    #recommendations.chat-fullscreen .chat-layout {
+        position: relative;
+        overflow: hidden;
+    }
+
+    /* Hide history by default */
+    #recommendations.chat-fullscreen .chat-history {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        z-index: 10002;
+
+        width: min(290px, 82vw);
+        min-width: 0;
+        height: 100dvh;
+        padding: 22px 15px;
+
+        transform: translateX(-105%);
+        transition: transform 0.25s ease;
+
+        box-shadow: 8px 0 30px rgba(0,0,0,0.2);
+    }
+
+    /* Show history when menu is clicked */
+    #recommendations.chat-fullscreen.history-open .chat-history {
+        transform: translateX(0);
+    }
+
+    /* Background overlay */
+    .chat-history-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 10001;
+
+        width: 100%;
+        height: 100%;
+        border: 0;
+        background: rgba(0,0,0,0.45);
+
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.25s ease;
+    }
+
+    #recommendations.chat-fullscreen.history-open
+    .chat-history-backdrop {
+        opacity: 1;
+        visibility: visible;
+    }
+
+    #recommendations.chat-fullscreen .chat-main {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .chat-header {
+        gap: 8px;
+        padding: 12px;
+    }
+}
+
+/* =====================================
+   DASHBOARD & INVENTORY RESPONSIVENESS
+===================================== */
+
+/* Tablets */
+@media (min-width: 701px) and (max-width: 1024px) {
+
+    .main-content {
+        padding: 25px 22px 35px;
+    }
+
+    .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .charts-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .stat-card h2 {
+        font-size: 25px;
+    }
+}
+
+/* Mobile phones */
+@media (max-width: 700px) {
+
+    /* Header */
+    .topbar {
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .topbar > div:first-child {
+        flex: 1;
+        min-width: 180px;
+    }
+
+    .profile {
+        width: 100%;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+    }
+
+    /* Welcome section */
+    .welcome {
+        width: 100%;
+        padding: 22px 18px;
+        gap: 16px;
+    }
+
+    .welcome h3 {
+        font-size: 20px;
+    }
+
+    .welcome p {
+        font-size: 13px;
+        line-height: 1.6;
+    }
+
+    .welcome button {
+        width: 100%;
+    }
+
+    /* Dashboard cards */
+    .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .stat-card {
+        min-width: 0;
+        padding: 14px 11px;
+    }
+
+    .stat-card p {
+        font-size: 10px;
+        overflow-wrap: anywhere;
+    }
+
+    .stat-card h2 {
+        font-size: 21px;
+        overflow-wrap: anywhere;
+    }
+
+    .stat-card small {
+        font-size: 10px;
+    }
+
+    /* Charts */
+    .charts-grid {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+
+    .charts-grid .panel {
+        min-height: 270px;
+    }
+
+    .charts-grid canvas {
+        max-width: 100%;
+    }
+
+    /* Panels and tables */
+    .panel {
+        width: 100%;
+        min-width: 0;
+        padding: 14px;
+    }
+
+    .table-responsive {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .table {
+        min-width: 550px;
+    }
+
+    /* Inventory controls */
+    #inventory > .d-flex {
+        align-items: stretch !important;
+    }
+
+    #inventory > .d-flex > button {
+        width: 100%;
+    }
+
+    #searchProduct {
+        width: 100%;
+    }
+
+    /* Analysis and reports */
+    #analysis,
+    #reports {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+}
+
+/* Very small phones */
+@media (max-width: 380px) {
+
+    .main-content {
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .stat-card h2 {
+        font-size: 23px;
+    }
+
+    .topbar h4 {
+        font-size: 18px;
+    }
+}
+
+/* Mobile dashboard refinements */
+@media (max-width: 700px) {
+
+    .main-content {
+        padding-top: 22px !important;
+        padding-bottom: 110px !important;
+    }
+
+    .topbar {
+        margin-bottom: 20px;
+    }
+
+    .ai-floating-button {
+        right: 12px;
+        bottom: 12px;
+        transform: scale(0.88);
+        transform-origin: bottom right;
+    }
+}

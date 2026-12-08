@@ -117,9 +117,18 @@
 
     <!-- SIDEBAR -->
     <aside class="sidebar">
+        
         <h3 class="brand">📦 STOCK<span>RESCUE</span></h3>
         <p class="small text-secondary">SMART INVENTORY RECOVERY</p>
-
+        <!-- Mobile Menu Button -->
+<button
+    class="mobile-menu-toggle"
+    id="mobileMenuToggle"
+    onclick="toggleMobileMenu()"
+    aria-label="Toggle navigation"
+    aria-expanded="false">
+    ☰
+</button>
         <nav>
             <a href="#" class="active" onclick="showPage('dashboard',this)">▦ Dashboard</a>
             <a href="#" onclick="showPage('inventory',this)">▤ Inventory</a>
@@ -319,17 +328,33 @@
 
         </aside>
 
-
+<button
+    class="chat-history-backdrop"
+    type="button"
+    onclick="closeChatHistory()"
+    aria-label="Close conversation history">
+</button>
         <!-- MAIN CHAT AREA -->
-        <div class="chat-main">
+       
+<div class="chat-header">
 
-            <!-- CHAT HEADER -->
-            <div class="chat-header">
+    <div class="chat-title-area">
 
-    <div>
-        <h5 id="currentChatTitle">New Conversation</h5>
-        <p>Ask anything about your inventory</p>
+        <button
+            class="history-menu-btn"
+            type="button"
+            onclick="toggleChatHistory()"
+            aria-label="Open conversation history">
+            ☰
+        </button>
+
+        <div>
+            <h5 id="currentChatTitle">New Conversation</h5>
+            <p>Ask anything about your inventory</p>
+        </div>
+
     </div>
+
 
     <div class="chat-header-actions">
 

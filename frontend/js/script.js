@@ -220,6 +220,19 @@ async function addProduct() {
     }
 }
 
+
+// MOBILE SIDEBAR TOGGLE
+function toggleMobileMenu() {
+    const sidebar = document.querySelector(".sidebar");
+    const menuButton = document.getElementById("mobileMenuToggle");
+
+    sidebar.classList.toggle("mobile-open");
+
+    const isOpen = sidebar.classList.contains("mobile-open");
+
+    menuButton.textContent = isOpen ? "✕" : "☰";
+    menuButton.setAttribute("aria-expanded", String(isOpen));
+}
 // Navigation
 function showPage(pageId, element) {
     document.querySelectorAll(".page").forEach(page => {
@@ -244,6 +257,16 @@ function showPage(pageId, element) {
 
     document.getElementById("pageTitle").textContent =
         titles[pageId] || "STOCKRESCUE";
+
+    // Close mobile menu after selecting a page
+document.querySelector(".sidebar").classList.remove("mobile-open");
+
+const menuButton = document.getElementById("mobileMenuToggle");
+
+if (menuButton) {
+    menuButton.textContent = "☰";
+    menuButton.setAttribute("aria-expanded", "false");
+}
 }
 
 // Stock analysis
@@ -1596,3 +1619,19 @@ async function logoutUser() {
 // START APPLICATION
 document.addEventListener("DOMContentLoaded", checkAuth);
 
+
+// =====================================
+// MOBILE CHAT HISTORY DRAWER
+// =====================================
+
+function toggleChatHistory() {
+    document
+        .getElementById("recommendations")
+        .classList.toggle("history-open");
+}
+
+function closeChatHistory() {
+    document
+        .getElementById("recommendations")
+        .classList.remove("history-open");
+}
