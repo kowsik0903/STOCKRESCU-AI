@@ -61,7 +61,7 @@ router.post("/register", async (req, res) => {
             });
         }
 
-        const hashedPassword = await bcrypt.hash(password, 12);
+        const hashedPassword = await bcrypt.hash(password, 10);
 
         const result = await db.execute({
             sql: `INSERT INTO users (name, email, password)
@@ -147,6 +147,20 @@ router.post("/login", async (req, res) => {
                 message: "Invalid email or password"
             });
         }
+
+        // Upgrade older bcrypt hashes to cost factor 10
+const currentRounds = bcrypt.getRounds(user.password);
+
+if (currentRounds > 10) {
+    const upgradedPassword = await bcrypt.hash(password, 10);
+
+    await db.execute({
+        sql: "UPDATE users SET password = ? WHERE id = ?",
+        args: [upgradedPassword, user.id]
+    });
+
+    console.log("PASSWORD HASH UPGRADED TO COST 10");
+}
 
         // 3. Create JWT
         const token = createToken({
