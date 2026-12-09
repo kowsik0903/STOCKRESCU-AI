@@ -1,6 +1,7 @@
 
 const express = require("express");
 const cors = require("cors");
+const path = require("path");
 const cookieParser = require("cookie-parser");
 require("dotenv").config();
 
@@ -24,6 +25,8 @@ app.use(cors({
 
 app.use(express.json());
 app.use(cookieParser());
+// Serve STOCKRESCUE frontend
+app.use(express.static(path.join(__dirname, "..", "frontend")));
 
 app.use("/api/products", productRoutes);
 app.use("/api/ai", aiRoutes);
