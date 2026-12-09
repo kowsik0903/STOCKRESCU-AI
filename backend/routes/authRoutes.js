@@ -96,7 +96,10 @@ router.post("/register", async (req, res) => {
 });
 
 // LOGIN
+
 router.post("/login", async (req, res) => {
+    const loginStart = Date.now();
+
     try {
         const { email, password } = req.body;
 
@@ -109,10 +112,15 @@ router.post("/login", async (req, res) => {
 
         const cleanEmail = email.trim().toLowerCase();
 
+        // 1. Measure Turso database query
+        const dbStart = Date.now();
+
         const result = await db.execute({
             sql: "SELECT * FROM users WHERE email = ?",
             args: [cleanEmail]
         });
+
+        console.log("LOGIN DB QUERY:", Date.now() - dbStart, "ms");
 
         if (result.rows.length === 0) {
             return res.status(401).json({
@@ -123,10 +131,15 @@ router.post("/login", async (req, res) => {
 
         const user = result.rows[0];
 
+        // 2. Measure bcrypt password verification
+        const bcryptStart = Date.now();
+
         const passwordMatch = await bcrypt.compare(
             password,
             user.password
         );
+
+        console.log("LOGIN BCRYPT:", Date.now() - bcryptStart, "ms");
 
         if (!passwordMatch) {
             return res.status(401).json({
@@ -135,6 +148,7 @@ router.post("/login", async (req, res) => {
             });
         }
 
+        // 3. Create JWT
         const token = createToken({
             id: Number(user.id),
             name: user.name,
@@ -142,6 +156,8 @@ router.post("/login", async (req, res) => {
         });
 
         res.cookie("token", token, cookieOptions);
+
+        console.log("LOGIN TOTAL:", Date.now() - loginStart, "ms");
 
         res.json({
             status: "success",
@@ -155,6 +171,7 @@ router.post("/login", async (req, res) => {
 
     } catch (error) {
         console.error("Login error:", error.message);
+        console.log("LOGIN FAILED AFTER:", Date.now() - loginStart, "ms");
 
         res.status(500).json({
             status: "error",
@@ -162,6 +179,7 @@ router.post("/login", async (req, res) => {
         });
     }
 });
+
 
 // CURRENT LOGGED-IN USER
 router.get("/me", authMiddleware, (req, res) => {

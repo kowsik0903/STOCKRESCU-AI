@@ -250,9 +250,10 @@
                     <h4>Inventory Management</h4>
                     <p>Manage and monitor your products.</p>
                 </div>
-                <button class="btn btn-primary" onclick="addProduct()">
-                    + Add Product
-                </button>
+                <button class="btn btn-primary"
+        onclick="showPage('addProduct')">
+    + Add Product
+</button>
             </div>
 
             <input type="text" id="searchProduct"
@@ -286,6 +287,95 @@
                     onclick="importCSV()">Upload CSV</button>
             </div>
         </section>
+
+
+<!-- ADD PRODUCT PAGE -->
+<section id="addProduct" class="page hidden">
+
+    <div class="mb-4">
+        <h4>Add New Product</h4>
+        <p>Enter your product details to add it to your inventory.</p>
+    </div>
+
+    <div class="panel add-product-panel">
+
+        <form id="addProductForm" onsubmit="addProduct(event)">
+
+            <div class="row g-3">
+
+                <div class="col-md-6">
+                    <label for="productName" class="form-label">Product Name</label>
+                    <input type="text" id="productName"
+                           class="form-control"
+                           placeholder="Enter product name"
+                           required>
+                </div>
+
+                <div class="col-md-6">
+                    <label for="productCategory" class="form-label">Category</label>
+                    <input type="text" id="productCategory"
+                           class="form-control"
+                           placeholder="Enter category">
+                </div>
+
+                <div class="col-md-6">
+                    <label for="productStock" class="form-label">Available Stock</label>
+                    <input type="number" id="productStock"
+                           class="form-control"
+                           min="0" step="1"
+                           placeholder="Enter stock quantity"
+                           required>
+                </div>
+
+                <div class="col-md-6">
+                    <label for="productSales" class="form-label">Monthly Sales</label>
+                    <input type="number" id="productSales"
+                           class="form-control"
+                           min="0" step="1"
+                           placeholder="Enter monthly sales"
+                           required>
+                </div>
+
+                <div class="col-md-6">
+                    <label for="purchasePrice" class="form-label">Purchase Price (₹)</label>
+                    <input type="number" id="purchasePrice"
+                           class="form-control"
+                           min="0" step="0.01"
+                           placeholder="Enter purchase price"
+                           required>
+                </div>
+
+                <div class="col-md-6">
+                    <label for="sellingPrice" class="form-label">Selling Price (₹)</label>
+                    <input type="number" id="sellingPrice"
+                           class="form-control"
+                           min="0" step="0.01"
+                           placeholder="Enter selling price"
+                           required>
+                </div>
+
+            </div>
+
+            <div class="d-flex gap-2 mt-4 flex-wrap">
+
+                <button type="submit" class="btn btn-primary">
+                    + Save Product
+                </button>
+
+                <button type="button"
+                        class="btn btn-outline-secondary"
+                        onclick="showPage('inventory')">
+                    Cancel
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</section>
+
 
         <!-- ANALYSIS -->
         <section id="analysis" class="page hidden">
@@ -335,7 +425,7 @@
     aria-label="Close conversation history">
 </button>
         <!-- MAIN CHAT AREA -->
-       
+<div class="chat-main">
 <div class="chat-header">
 
     <div class="chat-title-area">

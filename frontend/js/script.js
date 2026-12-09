@@ -163,27 +163,30 @@ function renderInventory() {
 }
 
 // Add product to MySQL
-async function addProduct() {
-    const name = prompt("Enter product name:");
 
-    if (!name || !name.trim()) return;
+async function addProduct(event) {
+    event.preventDefault();
 
-    const category = prompt("Enter product category:") || "General";
+    const name = document.getElementById("productName").value.trim();
+    const category = document.getElementById("productCategory").value.trim() || "General";
 
-    const stock = Number(prompt("Enter available stock:"));
-    const sales = Number(prompt("Enter monthly sales:"));
-    const price = Number(prompt("Enter purchase price:"));
-    const sellingPrice = Number(prompt("Enter selling price:"));
+    const stock = Number(document.getElementById("productStock").value);
+    const sales = Number(document.getElementById("productSales").value);
+    const price = Number(document.getElementById("purchasePrice").value);
+    const sellingPrice = Number(document.getElementById("sellingPrice").value);
 
     if (
-        !Number.isFinite(stock) ||
-        !Number.isFinite(sales) ||
+        !name ||
+        !Number.isInteger(stock) ||
+        !Number.isInteger(sales) ||
         !Number.isFinite(price) ||
         !Number.isFinite(sellingPrice) ||
-        stock < 0 || sales < 0 ||
-        price < 0 || sellingPrice < 0
+        stock < 0 ||
+        sales < 0 ||
+        price < 0 ||
+        sellingPrice < 0
     ) {
-        alert("Please enter valid non-negative numbers.");
+        alert("Please enter valid product details.");
         return;
     }
 
@@ -195,9 +198,9 @@ async function addProduct() {
                 "Content-Type": "application/json"
             },
             body: JSON.stringify({
-                product_name: name.trim(),
-                category,
-                stock,
+                product_name: name,
+                category: category,
+                stock: stock,
                 monthly_sales: sales,
                 purchase_price: price,
                 selling_price: sellingPrice
@@ -210,15 +213,20 @@ async function addProduct() {
             throw new Error(data.message || "Unable to add product");
         }
 
-        alert("Product saved to MySQL successfully!");
+        alert("Product added successfully!");
+
+        document.getElementById("addProductForm").reset();
 
         await loadProducts();
+
+        showPage("inventory");
 
     } catch (error) {
         console.error("Add product error:", error);
         alert("Failed to save product: " + error.message);
     }
 }
+
 
 
 // MOBILE SIDEBAR TOGGLE
@@ -248,12 +256,13 @@ function showPage(pageId, element) {
     if (element) element.classList.add("active");
 
     const titles = {
-        dashboard: "Dashboard Overview",
-        inventory: "Inventory Management",
-        analysis: "Stock Analysis",
-        recommendations: "AI Recommendations",
-        reports: "Inventory Reports"
-    };
+    dashboard: "Dashboard Overview",
+    inventory: "Inventory Management",
+    addProduct: "Add New Product",
+    analysis: "Stock Analysis",
+    recommendations: "AI Recommendations",
+    reports: "Inventory Reports"
+};
 
     document.getElementById("pageTitle").textContent =
         titles[pageId] || "STOCKRESCUE";
